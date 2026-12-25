@@ -142,8 +142,8 @@ export default defineVideo({
     {
       name: 'the result',
       say: {
-        de: 'Übrig bleiben die ausgewilderten Vögel mit Trichomonadose, aus diesem und dem letzten Jahr.',
-        en: 'What is left: the birds with trichomonosis that were released, this year and last.',
+        de: 'Übrig bleiben die ausgewilderten Vögel mit Trichomonadose, auch wenn ihr Fall lange zurückliegt.',
+        en: 'What is left: the birds with trichomonosis that were released, however long ago.',
       },
       run: async (s) => { await s.hold(300); },
     },
@@ -220,8 +220,8 @@ export default defineVideo({
     {
       name: 'both stays',
       say: {
-        de: (t) => `Das ist ${GUSTAV}. Unter „${t('animalSectionCases')}“ stehen beide Aufenthalte: Er war im Frühjahr schon einmal hier.`,
-        en: (t) => `That is ${GUSTAV}. Under “${t('animalSectionCases')}”, both of his stays: he was here once before, in spring.`,
+        de: (t) => `Das ist ${GUSTAV}. Unter „${t('animalSectionCases')}“ stehen beide Aufenthalte: Er war vor Monaten schon einmal hier.`,
+        en: (t) => `That is ${GUSTAV}. Under “${t('animalSectionCases')}”, both of his stays: he was here once before, months ago.`,
       },
       zoom: { depth: 1 },
       run: async (s) => {

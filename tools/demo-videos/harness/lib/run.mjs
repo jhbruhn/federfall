@@ -100,7 +100,7 @@ export async function recordOne({ video, locale, workRoot, outRoot, services, no
       }
     });
     const seed = await prepareDataset({ dataset: video.dataset, locale, log, clock: runClock });
-    const data = (await video.setup?.({ seed, locale })) ?? {};
+    const data = (await video.setup?.({ seed, locale, clock: runClock })) ?? {};
     const person = seed.people[video.signInAs];
     if (!person) throw new DemoError(`signInAs "${video.signInAs}" is not a seeded person`);
     mark('seeded');
@@ -154,8 +154,13 @@ export async function recordOne({ video, locale, workRoot, outRoot, services, no
     const steps = [];
     for (const [i, def] of video.steps.entries()) {
       const label = def.name ?? `step ${i + 1}`;
-      // Narration may name a UI label: `(t) => `… ${t('caseCreateAction')} …``.
-      const text = (v) => (typeof v === 'function' ? v(t) : v);
+      if (def.when && !def.when(s.data)) {
+        log(`step ${i + 1}/${video.steps.length}: ${label} — skipped on this run day`);
+        continue;
+      }
+      // Narration may name a UI label: `(t) => `… ${t('caseCreateAction')} …``,
+      // and quote what setup() returned: `(t, data) => …` (titles: `t` only, see above).
+      const text = (v) => (typeof v === 'function' ? v(t, s.data) : v);
       const rec = { index: i, name: label, zoom: def.zoom ?? null,
         title: def.title ? { [locale]: text(def.title[locale]) } : undefined,
         say: def.say ? { [locale]: text(def.say[locale]) } : undefined,

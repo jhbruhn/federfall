@@ -12,7 +12,7 @@
 //   Death, transfer  Oskar (transferred yesterday) and Wilma (died) in the
 //                    registry: what each outcome makes of the bird; a death is
 //                    final for a carer
-//   Back again       Gustav: released in spring, admitted again four days ago —
+//   Back again       Gustav: released months ago, admitted again four days ago —
 //                    the latest event counts, so he reads "in care"
 //
 // Tarek (carer2) is signed in throughout. Oskar is Malte's and Wilma and
@@ -304,8 +304,8 @@ export default defineVideo({
     {
       name: 'in care again',
       say: {
-        de: (t) => `Gustav, eine Stadttaube, gilt als „${t('lifetimeStatusInCare')}“ – dabei wurde er im Frühjahr ausgewildert.`,
-        en: (t) => `Gustav, a feral pigeon, reads “${t('lifetimeStatusInCare')}” – yet he was released in the spring.`,
+        de: (t) => `Gustav, eine Stadttaube, gilt als „${t('lifetimeStatusInCare')}“ – dabei wurde er vor Monaten ausgewildert.`,
+        en: (t) => `Gustav, a feral pigeon, reads “${t('lifetimeStatusInCare')}” – yet he was released months ago.`,
       },
       zoom: { depth: 2 },
       run: async (s) => {

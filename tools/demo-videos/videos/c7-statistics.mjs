@@ -8,13 +8,20 @@
 //                    care counts once its case ends
 //   The comparison   the series against the same period a year earlier
 //   A month          days instead of months; still compared with the same
-//                    month last year, because the season decides the work
-//   A dash, not 0 %  December has not begun: nothing has ended, so no rate
+//                    month a year earlier, because the season decides the work
+//   A dash, not 0 %  next month has not begun: nothing has ended, so no rate
 //   Behind a number  a breakdown row opens exactly its cases
 //   The intake map   every find location, a pin opens the case
 //   The report       the export sheet takes the same period with the same
 //                    control; the server builds the report from the same
 //                    cases. The PDF is shown opened in the browser.
+//
+// Nothing here names a month or a year: all of them follow the run day.
+// [data.month] is the last month that is over and [data.year] the year it lies
+// in — in January, December of last year, so the video first switches to that
+// year. [data.next] is the month after the run day's. The app offers no year
+// ahead, so in December there is no such month to pick and those two steps are
+// left out (`when`).
 //
 // The export itself is not tapped: on this browser (Chromium on Linux, no Web
 // Share) the share step fails in the wasm build and the sheet says "something
@@ -26,11 +33,11 @@ import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { defineVideo, signIn } from '../harness/video.mjs';
 import { BASE_URL } from '../harness/lib/backend.mjs';
+import { addMonths } from '../harness/data/demo/clock.mjs';
 
-const MONTHS = {
-  november: { de: 'November', en: 'November' },
-  december: { de: 'Dezember', en: 'December' },
-};
+/** The month's name as the app's picker writes it (intl's MMMM). */
+const monthName = (locale, mo) =>
+  new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2000, mo - 1, 1)));
 
 /** A semantics node with no node inside it whose text holds [text]: one KPI tile. */
 const leaf = (s, text) => s.page.locator('flt-semantics:not(:has(flt-semantics))').filter({ hasText: text });
@@ -39,11 +46,17 @@ const rateTile = (s) => leaf(s, s.t('statsReleaseRate'));
 const chart = (s) => s.id('statistics-intake-chart');
 const monthPicker = (s, label) => s.role('button', label);
 
-/** Picks [month] (a MONTHS entry, or the whole year) from the period's month dropdown. */
+/** Picks [to] (a month's name) from the period's month dropdown, which shows [from]. */
 async function pickMonth(s, from, to) {
   await s.click(monthPicker(s, from));
   await s.click(s.role('menuitem', to));
   await s.waitFor(monthPicker(s, to));
+}
+
+/** Picks [year] in the period control (of the screen, or of the export sheet). */
+async function pickYear(s, year) {
+  await s.click(s.role('button', String(year)));
+  await s.hold(800);
 }
 
 /** Scrolls the statistics page with the wheel over its middle. */
@@ -61,9 +74,10 @@ export default defineVideo({
   dataset: 'demo',
   signInAs: 'coordinator',
   maxMs: 12 * 60_000,
-  setup: async ({ seed, locale }) => {
-    const now = new Date(Date.parse(seed.demo.now));
-    const year = now.getFullYear();
+  setup: async ({ seed, locale, clock }) => {
+    const now = new Date(clock.nowMs);
+    const { y: year, mo } = clock.lastFullMonth();
+    const next = clock.nextMonth();
     // The report the PDF button asks for: the same route, period, language,
     // time zone and person (annual_report_sheet.dart, case_report_repository).
     const coordinator = await seed.as('coordinator');
@@ -71,13 +85,20 @@ export default defineVideo({
       tzOffsetMinutes: String(-now.getTimezoneOffset()) });
     const r = await fetch(`${BASE_URL}/api/federfall/reports/annual?${query}`, { headers: { Authorization: coordinator.token } });
     if (!r.ok) throw new Error(`annual report: ${r.status}`);
-    return { year, pdf: Buffer.from(await r.arrayBuffer()) };
+    return {
+      runYear: clock.year,
+      year,
+      month: monthName(locale, mo),
+      monthBefore: monthName(locale, addMonths({ y: year, mo }, -1).mo),
+      next: next.y === clock.year ? monthName(locale, next.mo) : null,
+      pdf: Buffer.from(await r.arrayBuffer()),
+    };
   },
   steps: [
     ...signIn({
       say: {
-        de: 'Wie viele Vögel kamen dieses Jahr – und wie ging es für sie aus? Die Statistik, am großen Bildschirm.',
-        en: 'How many birds came in this year – and how did they fare? The statistics, on a big screen.',
+        de: 'Wie viele Vögel kamen in einem Jahr – und wie ging es für sie aus? Die Statistik, am großen Bildschirm.',
+        en: 'How many birds came in over a year – and how did they fare? The statistics, on a big screen.',
       },
     }),
 
@@ -88,6 +109,8 @@ export default defineVideo({
       run: async (s) => {
         await s.click(s.button('statsTitle'));
         await s.waitFor(intakesTile(s), { timeout: 20_000 });
+        // It opens on the current year, which in January has only just begun.
+        if (s.data.year !== s.data.runYear) await pickYear(s, s.data.year);
         await s.rest({ x: s.vp.width * 0.6, y: s.vp.height * 0.92 });
       },
     },
@@ -106,8 +129,9 @@ export default defineVideo({
         en: (t) => `At the top, the period: this year, last year or “${t('statsExportAllTime')}”. What counts are the cases admitted in it.`,
       },
       run: async (s) => {
-        await s.expectText(String(s.data.year));
-        const b = await s.box(s.role('button', String(s.data.year - 1)));
+        // The control's own two years: the current one and the one before.
+        await s.expectText(String(s.data.runYear));
+        const b = await s.box(s.role('button', String(s.data.runYear - 1)));
         await s.pointer.moveTo(b.x + b.width / 2, b.y + b.height + 24);
       },
     },
@@ -145,8 +169,8 @@ export default defineVideo({
       name: 'the comparison',
       title: { de: 'Der Vergleich', en: 'The comparison' },
       say: {
-        de: (t) => `„${t('statsSectionIntakesOverTime')}“: dunkel dieses Jahr, hell das Vorjahr. Im Frühjahr und Sommer kommen die meisten Jungvögel.`,
-        en: (t) => `“${t('statsSectionIntakesOverTime')}”: dark is this year, light is last year. Spring and summer bring the most young birds.`,
+        de: (t, data) => `„${t('statsSectionIntakesOverTime')}“: dunkel ${data.year}, hell ${data.year - 1}. Im Frühjahr und Sommer kommen die meisten Jungvögel.`,
+        en: (t, data) => `“${t('statsSectionIntakesOverTime')}”: dark is ${data.year}, light is ${data.year - 1}. Spring and summer bring the most young birds.`,
       },
       run: async (s) => {
         await s.expectText(String(s.data.year - 1));
@@ -156,11 +180,11 @@ export default defineVideo({
 
     // ── A month ──────────────────────────────────────────────────────────
     {
-      name: 'pick November',
+      name: 'pick the last full month',
       title: { de: 'Ein Monat', en: 'One month' },
       run: async (s) => {
         await scroll(s, 'up', 10);
-        await pickMonth(s, s.t('statsPeriodWholeYear'), s.pick(MONTHS.november));
+        await pickMonth(s, s.t('statsPeriodWholeYear'), s.data.month);
         await scroll(s, 'down', 5);
         await s.waitFor(chart(s));
         await s.rest({ x: s.vp.width * 0.9, y: s.vp.height * 0.1 });
@@ -169,28 +193,31 @@ export default defineVideo({
     {
       name: 'days, and the same month last year',
       say: {
-        de: 'Ein Monat zeigt jeden Tag. Verglichen wird mit dem November des Vorjahrs, nicht mit dem Oktober: In einer Station bestimmt die Jahreszeit, wie viel los ist.',
-        en: 'A month shows every day. It is compared with last November, not with October: in a rescue, the season decides how busy it is.',
+        de: (t, data) => `Ein Monat zeigt jeden Tag. Verglichen wird mit dem ${data.month} des Vorjahrs, nicht mit dem ${data.monthBefore}: In einer Station bestimmt die Jahreszeit, wie viel los ist.`,
+        en: (t, data) => `A month shows every day. It is compared with ${data.month} a year earlier, not with ${data.monthBefore}: in a rescue, the season decides how busy it is.`,
       },
       run: async (s) => { await s.focus(chart(s)); },
     },
 
     // ── A dash, not 0 % ──────────────────────────────────────────────────
     {
-      name: 'pick December',
+      name: 'pick a month that has not begun',
+      when: (data) => data.next !== null,
       title: { de: 'Strich statt 0 %', en: 'A dash, not 0 %' },
       run: async (s) => {
         await scroll(s, 'up', 10);
-        await pickMonth(s, s.pick(MONTHS.november), s.pick(MONTHS.december));
+        if (s.data.year !== s.data.runYear) await pickYear(s, s.data.runYear);
+        await pickMonth(s, s.data.month, s.data.next);
         await s.expectText(s.t('statsRateBasis', { count: 0 }));
         await s.rest({ x: s.vp.width * 0.6, y: s.vp.height * 0.92 });
       },
     },
     {
       name: 'nothing has ended',
+      when: (data) => data.next !== null,
       say: {
-        de: 'Der Dezember hat noch nicht begonnen, kein Fall ist abgeschlossen. Darum steht dort ein Strich – 0 % hieße, kein Vogel kam durch.',
-        en: 'December has not begun yet, so no case has ended. That is why there is a dash – 0 % would mean no bird made it.',
+        de: (t, data) => `Der ${data.next} hat noch nicht begonnen, kein Fall ist abgeschlossen. Darum steht dort ein Strich – 0 % hieße, kein Vogel kam durch.`,
+        en: (t, data) => `${data.next} has not begun yet, so no case has ended. That is why there is a dash – 0 % would mean no bird made it.`,
       },
       zoom: { depth: 2 },
       run: async (s) => { await s.focus(rateTile(s)); },
@@ -198,10 +225,13 @@ export default defineVideo({
 
     // ── Behind a number ──────────────────────────────────────────────────
     {
-      name: 'back to November, to the outcomes',
+      name: 'back to the full month, to the outcomes',
       title: { de: 'Hinter der Zahl', en: 'Behind a number' },
       run: async (s) => {
-        await pickMonth(s, s.pick(MONTHS.december), s.pick(MONTHS.november));
+        if (s.data.next) {
+          await pickMonth(s, s.data.next, s.data.month);
+          if (s.data.year !== s.data.runYear) await pickYear(s, s.data.year);
+        }
         await s.reveal(s.role('button', s.rowOf(s.t('dispositionReleased'))));
         await scroll(s, 'down', 3);
         await s.rest({ x: s.vp.width * 0.3, y: s.vp.height * 0.5 });
@@ -244,6 +274,8 @@ export default defineVideo({
         await s.waitFor(intakesTile(s), { timeout: 20_000 });
         await s.click(s.role('group', s.t('intakeMapTitle'), { startsWith: true }));
         await s.waitFor(s.button('intakeMapPeriodThisYear'), { timeout: 15_000 });
+        // A rolling year, so the map is as full in January as in December.
+        await s.click(s.button('intakeMapPeriodLast12Months'));
         await s.waitFor(s.id('intake-map-pin').first());
         // Tiles: let them load before the camera dwells on the map.
         await s.hold(1500);
@@ -253,8 +285,8 @@ export default defineVideo({
     {
       name: 'every find',
       say: {
-        de: 'Jede Nadel ist ein Fundort aus diesem Jahr. Häufungen zeigen, wo besonders viele Vögel in Not geraten.',
-        en: 'Every pin is a place a bird was found this year. Clusters show where many birds get into trouble.',
+        de: 'Jede Nadel ist ein Fundort aus den letzten zwölf Monaten. Häufungen zeigen, wo besonders viele Vögel in Not geraten.',
+        en: 'Every pin is a place a bird was found in the last twelve months. Clusters show where many birds get into trouble.',
       },
       run: async (s) => { await s.hold(600); },
     },
@@ -287,6 +319,8 @@ export default defineVideo({
         await s.press('Escape');
         await s.gone(s.button('intakeMapOpenCase'));
         await s.click(s.button('actionBack'));
+        // The screen may have been left and reopened on the current year.
+        if (s.data.year !== s.data.runYear) await pickYear(s, s.data.year);
         await s.click(s.button('statsExportAction'));
         await s.waitFor(s.button('statsExportPdf'));
         await s.rest({ x: s.vp.width * 0.85, y: s.vp.height * 0.4 });

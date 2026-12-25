@@ -218,20 +218,22 @@ export async function verifyDemo(seed, { clock, log = console.log }) {
       JSON.stringify(overdue) === JSON.stringify(wantOverdue), overdue.join(', '));
   }
 
-  // ── Statistics: current year AND the same period a year earlier ─────────
+  // ── Statistics: the last full month's year, and the year before it ──────
   {
-    const y = clock.year;
+    // Not the run day's own year: in January that has only just begun, and C7
+    // reads last December (Clock.lastFullMonth).
+    const { y, mo: m } = clock.lastFullMonth();
     const s = await malte.get(`/api/federfall/stats?year=${y}`);
     const prev = s.series?.previous;
-    check(`stats ${y}: intakes this year`, s.totals?.intakes > 12, JSON.stringify(s.totals));
+    check(`stats ${y}: intakes`, s.totals?.intakes > 12, JSON.stringify(s.totals));
     check(`stats ${y}: compared with ${y - 1}`, prev && prev.year === y - 1 && prev.points.some((p) => (p.count ?? p.value ?? 0) > 0), JSON.stringify(prev)?.slice(0, 200));
     const types = s.outcomes.map((o) => o.type);
     check('stats: released, died, transferred and euthanised all present', ['released', 'died', 'transferred', 'euthanized'].every((t) => types.includes(t)), types.join(', '));
     check('stats: species and diagnoses broken down', s.species.length >= 10 && s.conditions.length >= 8, `${s.species.length} species, ${s.conditions.length} diagnoses`);
     check('stats: both years selectable', s.intakeYears.includes(y) && s.intakeYears.includes(y - 1), s.intakeYears.join(', '));
-    const m = clock.runDay.mo;
     const sm = await malte.get(`/api/federfall/stats?year=${y}&month=${m}`);
-    check(`stats ${y}-${m}: this month compared with the same month last year`, sm.series?.previous?.points?.length > 0, JSON.stringify(sm.totals));
+    check(`stats ${y}-${m}: the last full month has released birds, and the same month a year earlier has intakes`,
+      sm.outcomes?.some((o) => o.type === 'released' && o.count > 0) && sm.series?.previous?.points?.some((p) => (p.count ?? p.value ?? 0) > 0), JSON.stringify(sm.totals));
     const sp = s.sponsorships;
     if (live) {
       check('patronage totals: 7 on record, 6 running', sp.total === 7 && sp.active === 6, JSON.stringify(sp));

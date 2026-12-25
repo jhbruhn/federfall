@@ -1,10 +1,11 @@
 // The bulk: ordinary, closed cases over last year and this year up to a few
-// days ago. They exist for the case browser, the registry, the statistics
+// days ago — and, in January, over the year before those (see planBulk). They exist for the case browser, the registry, the statistics
 // screen and the annual report — no video walks through one of them.
 //
 // Deterministic: each year is planned in full from a fixed seed (the year is
 // part of it) and then cut at the run day, so moving the run day within a
-// year only adds or removes cases at the end.
+// year only adds or removes cases at the end (leaving January also drops the
+// oldest year).
 //
 // Shape (an urban rescue in northern Germany, as far as a plausible picture
 // goes): feral pigeons first by a distance; a spring and summer peak of
@@ -13,7 +14,7 @@
 import { Rng } from './rng.mjs';
 import { DESTINATIONS, PLACES, RELEASE_TYPES, SPECIES, TRANSFER_TYPES, VETS } from './vocab.mjs';
 
-const PER_YEAR = { last: 214, current: 236 };
+const PER_YEAR = { beforeLast: 196, last: 214, current: 236 };
 
 // Share of a year's intake per month (Jan … Dec).
 const MONTHS = [3.5, 3.5, 5, 8, 13, 16, 15, 11, 8, 6.5, 5.5, 5];
@@ -148,15 +149,25 @@ function planYear(year, count, clock) {
   return plan.sort((a, b) => a.ms - b.ms);
 }
 
+/**
+ * Every bulk case for [c]'s run day. The statistics video reads the last month
+ * that is over, against the same month a year earlier; in January that month
+ * is last December, so the year before last has to have cases too.
+ */
+export function planBulk(c) {
+  const lastAdmission = c.ms(-4, '00:00');
+  return [
+    ...(c.lastFullMonth().y < c.year ? planYear(c.year - 2, PER_YEAR.beforeLast, c) : []),
+    ...planYear(c.year - 1, PER_YEAR.last, c),
+    ...planYear(c.year, PER_YEAR.current, c),
+  ].filter((p) => p.ms < lastAdmission);
+}
+
 /** Schedules the bulk into [ctx]; returns {cases}. */
 export function scheduleBulk(ctx) {
   const c = ctx.clock;
-  const lastAdmission = c.ms(-4, '00:00');
   const lastOutcome = c.ms(-2, '20:00');
-  const plans = [
-    ...planYear(c.year - 1, PER_YEAR.last, c),
-    ...planYear(c.year, PER_YEAR.current, c).filter((p) => p.ms < lastAdmission),
-  ];
+  const plans = planBulk(c);
   plans.forEach((p, i) => {
     const key = `bulk${i}`;
     let end = p.ms + p.stayDays * 86_400_000;

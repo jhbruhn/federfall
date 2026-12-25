@@ -67,6 +67,12 @@ function addDays({ y, mo, d }, days) {
   return { y: t.getUTCFullYear(), mo: t.getUTCMonth() + 1, d: t.getUTCDate() };
 }
 
+/** The calendar month [n] after the one of [y]/[mo]. */
+export function addMonths({ y, mo }, n) {
+  const t = new Date(Date.UTC(y, mo - 1 + n, 1));
+  return { y: t.getUTCFullYear(), mo: t.getUTCMonth() + 1 };
+}
+
 export function runDayFromEnv(env = process.env) {
   const raw = (env.FFDEMO_RUN_DAY ?? '').trim();
   if (!raw) {
@@ -128,6 +134,18 @@ export class Clock {
     const [h, mi] = hhmm.split(':').map(Number);
     return berlin(y, mo, d, h, mi);
   }
+
+  /**
+   * The last calendar month that is over on the run day, as {y, mo} — in
+   * January that is December of the year before.
+   */
+  lastFullMonth() { return addMonths(this.runDay, -1); }
+
+  /** The calendar month after the run day's, as {y, mo}: not begun, whatever the day. */
+  nextMonth() { return addMonths(this.runDay, 1); }
+
+  /** "YYMM" of the Berlin calendar day [days] after the run day — the date part of an invented batch number. */
+  yymm(days) { return this.dayString(days).slice(2, 7).replace('-', ''); }
 
   /** Whole days from the run day to the Berlin calendar day containing [ms]. */
   dayOffsetOf(ms) {

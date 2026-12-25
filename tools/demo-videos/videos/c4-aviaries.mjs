@@ -30,8 +30,6 @@ const NEWBIE = 'Krümel';
 const ERNA = BIRDS.erna.name;
 const FRIEDA = BIRDS.frieda.name;
 const HINKEBEIN = BIRDS.hinkebein.name;
-// An invented batch number in the shape the seeded ones have.
-const BATCH = 'TP-2611-052';
 
 const resident = (s, name) => s.role('button', s.rowOf(name, ' · '));
 const tick = (s, name) => s.role('checkbox', s.rowOf(name));
@@ -43,6 +41,8 @@ export default defineVideo({
   viewport: 'phone',
   dataset: 'demo',
   signInAs: 'carer',
+  // An invented batch number in the shape the seeded ones have, a month old.
+  setup: async ({ clock }) => ({ batch: `TP-${clock.yymm(-30)}-052` }),
   steps: [
     ...signIn({
       say: {
@@ -219,8 +219,8 @@ export default defineVideo({
     {
       name: 'everyone ticked',
       say: {
-        de: 'Alle Bewohner sind schon angehakt. Erna hat ihre Pockenimpfung im Frühjahr bekommen, Hinkebein ist krank – Lena nimmt beide heraus.',
-        en: 'Every resident is ticked already. Erna had her pox shot in the spring, and Hinkebein is ill – so Lena takes both out.',
+        de: 'Alle Bewohner sind schon angehakt. Erna hat ihre Pockenimpfung schon, Hinkebein ist krank – Lena nimmt beide heraus.',
+        en: 'Every resident is ticked already. Erna has had her pox shot, and Hinkebein is ill – so Lena takes both out.',
       },
       zoom: { depth: 1 },
       run: async (s) => {
@@ -263,7 +263,7 @@ export default defineVideo({
         en: 'The batch number is on the vial. Should there ever be a recall, it finds every bird that had it.',
       },
       run: async (s) => {
-        await s.type(s.textbox('vaccinationFieldBatch'), BATCH);
+        await s.type(s.textbox('vaccinationFieldBatch'), s.data.batch);
         await s.rest({ x: s.vp.width * 0.9, y: s.vp.height * 0.3 });
       },
     },
@@ -301,7 +301,7 @@ export default defineVideo({
       },
       zoom: { depth: 2 },
       run: async (s) => {
-        await s.expectText(BATCH);
+        await s.expectText(s.data.batch);
         await s.focus(s.role('group', s.t('animalSectionVaccinations'), { startsWith: true }));
       },
     },
