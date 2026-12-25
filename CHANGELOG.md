@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.2](https://github.com/jhbruhn/federfall/compare/v1.9.1...v1.9.2) (2026-12-25)
+
+
+### Bug Fixes
+
+* **demo-videos:** follow the run day instead of naming months and seasons ([00072c4](https://github.com/jhbruhn/federfall/commit/00072c45a4c093bf6796eaf945756db82e9d1051))
+
 ## [1.9.1](https://github.com/jhbruhn/federfall/compare/v1.9.0...v1.9.1) (2026-12-25)
 
 
