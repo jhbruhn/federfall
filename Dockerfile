@@ -37,7 +37,7 @@
 # the new tag's index digest, e.g. from the `Docker-Content-Digest` header of
 # its manifest (`docker buildx imagetools inspect <tag>` prints it as Digest),
 # never a single platform's.
-ARG ZUGVOGEL_PB_BASE=ghcr.io/jhbruhn/zugvogel-pb-base:sha-c11e717a9ec24e1bcb3aadcbc941a0b25b3f388f@sha256:eaf22c3c9bb53ed854ae581f6af98d441d167ae353f9c2db2bc75d73f222aa8b
+ARG ZUGVOGEL_PB_BASE=ghcr.io/jhbruhn/zugvogel-pb-base:sha-f75c010add3d638371665fbf04070acfbe27a546@sha256:0cff4a11276619309ea0bff9fb618136b0c72ed814d33022a90fa95feda03a3e
 
 # ── Flutter web build stage ────────────────────────────────────────────────────
 # Self-installed, version-pinned Flutter SDK (mirrors the pinned-fetch pattern —
