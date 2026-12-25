@@ -16,6 +16,7 @@ export function defineVideo(v) {
   if (!Array.isArray(v.steps) || v.steps.length === 0) problems.push('steps are missing');
   (v.steps ?? []).forEach((st, i) => {
     if (typeof st.run !== 'function') problems.push(`step ${i + 1} has no run()`);
+    if (st.when && typeof st.when !== 'function') problems.push(`step ${i + 1}: when must be a function of setup()'s data`);
     for (const key of ['say', 'title']) {
       if (st[key]) for (const l of LOCALES) if (!st[key][l]) problems.push(`step ${i + 1}: ${key}.${l} is missing`);
     }

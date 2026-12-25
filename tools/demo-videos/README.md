@@ -138,7 +138,7 @@ export default defineVideo({
   dataset: 'demo',                // base (default) | demo — see "Data"
   signInAs: 'carer',              // supervisor | coordinator | carer | carer2 (| guest in demo)
   assets: ['pigeon.svg'],         // files from assets/ to prepare before recording
-  setup: async ({ seed, locale }) => { /* see "Data" */ },
+  setup: async ({ seed, locale, clock }) => { /* see "Data" */ },
   steps: [
     ...signIn({ title: { de: 'Anmelden', en: 'Sign in' } }),
     {
@@ -182,7 +182,8 @@ slow host (a hosted CI runner) the export alone can take longer than 8 min.
   walkthrough: short sentences, present tense, `du` in German. German is the
   primary language — write it first and make it idiomatic; do not translate
   English word for word. A value may be a function of `t` to quote a UI label
-  exactly: `(t) => `„${t('caseCreateAction')}“ speichert alles.``.
+  exactly: `(t) => `„${t('caseCreateAction')}“ speichert alles.``; its second
+  argument is what `setup()` returned.
 - `zoom` — `{ depth }` (OpenScreen's 1–6 = 1.25×–5×; 3 = 1.8× is the
   sensible maximum for the phone source, see "Look"). The zoom lasts the whole
   step (plus ~0.9 s of easing on either side) and aims at `s.focus(…)` if the
@@ -450,6 +451,17 @@ refuses otherwise; `check` skips the server-dependent checks for a far
 appointment tiles show is computed by the app from stored timestamps against
 its own (moved) clock.
 
+**A video names no month, year or season.** Clips are recorded on whatever day
+a release happens, so a script that says "November" works one month a year.
+`setup()` gets the run's `clock`: `lastFullMonth()` (in January, last
+December — of the year before), `nextMonth()`, `yymm(days)`. Return what the
+script needs and quote it: `say` and `title` may be functions of
+`(t, data)`. A step that some run days cannot show carries
+`when: (data) => …` and is left out when that is false (C7's "a month that has
+not begun": in December the app offers none). A `title` is also measured
+before `setup()` has run, so it may use `t` only. Say "months ago", not "in
+spring", for the showcase birds: their dates move with the run day.
+
 **What a video can rely on** at the default time of day, for at least the
 first 15 minutes of app time (pinned by `check`; the app rounds "in / overdue
 by n h" up to the hour, and every due sits on the hour or the half hour):
@@ -506,7 +518,7 @@ Malte keeps the outdoor aviary.
 | **Fiete** (feral pigeon) | Lena | The full timeline: 13 weights (238 → 292 g), two exams with findings, trichomonosis (resolved) and worms (contagious), three microscopy samples with photos, canker course with Faucalin (done), **the running deworming course (Nemakur) 5 days on / 2 off ×3 with today's dose overdue since 08:00**, journal with a photo and a PDF, colour clip applied and removed, an attended vet visit (PDF) and **an upcoming one with an attachment**, a follow-up due today, intake photo + finder, edit share with Tarek | A1, A4, B1–B4, B6, B7, B11, C1 |
 | **Kora** (wood pigeon) | Lena | Admitted this morning: fresh intake, quarantine just started | A5, B5 |
 | **Hedwig** (carrion crow) | Lena | **Quarantine ends today** (10:00), **vet appointment this afternoon** (15:30), pain-relief dose (Plumadol, daily at 10:00) **due in 1 h**, X-ray (image + PDF) on an attended visit, fracture | A5, B5, B6 |
-| **Gustav** (feral pigeon) | Lena | Released in spring wearing our ring **EM 0412**, back after a cat attack and recognised by it: reads *in care* again; antibiotic (Peravin) due tonight; follow-up today | B4, C3 |
+| **Gustav** (feral pigeon) | Lena | Released six months ago wearing our ring **EM 0412**, back after a cat attack and recognised by it: reads *in care* again; antibiotic (Peravin) due tonight; follow-up today | B4, C3 |
 | **Bruno, Lotte, Mats** (young feral pigeons) | Lena | One find, **one group course** (prescribe-batch), seven **dose rounds** logged, the next one due today | A5, C1 |
 | **Mika** (blackbird) | Lena, from Tarek | **Handed over** (holiday cover): Tarek kept read access, sees the read-only badge | C2 |
 | **Hinkebein** (feral pigeon) | Tarek; lives in Lena's loft | Resident with two **patronages**, now ill: Lena admitted him, handed the case to Tarek — *in care* AND in an enclosure; his carer cannot see the patronages, his keeper can | C2, C4, C5 |
@@ -549,7 +561,8 @@ too (Sentinova PMV, Sentinova Pocken/Pox) against the real diseases; org setting
 months finder retention, contact details) — C9.
 
 **History.** ~214 cases last year and ~236 this year up to four days ago (430
-on the run day 2026-11-16), all closed: species weighted like an urban rescue
+on the run day 2026-11-16) — in January also ~196 the year before those, so
+that last December has a December to be compared with —, all closed: species weighted like an urban rescue
 (feral pigeons first), spring/summer peak of orphans and swifts, outcomes and
 stays by kind of bird, conditions per reason, find locations in public places
 around Hamburg and neighbouring towns, a few more intakes than last year in

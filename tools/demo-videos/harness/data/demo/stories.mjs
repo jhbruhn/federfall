@@ -46,7 +46,7 @@ export function scheduleStories(ctx) {
   step(d(-470, '09:00'), 'erna: into the loft', () => ctx.dispose(LENA, 'erna0', d(-470, '09:00'), 'placed_in_aviary', {
     aviary: 'loft', reason: { de: 'Nicht auswilderbar (Flügel)', en: 'Not releasable (wing)' } }));
   step(d(-455, '17:00'), 'erna: PMV primary', () => ctx.vaccinate(LENA, 'erna', 'pmv', d(-455, '17:00'), {
-    series: 'primary', batch: 'PMV-2507-114', vet: VETS.deich }));
+    series: 'primary', batch: `PMV-${ctx.clock.yymm(-485)}-114`, vet: VETS.deich }));
 
   // ── Hinkebein: resident since last year; now ill, in Tarek's care ───────
   step(d(-470, '15:30'), 'hinkebein: intake', () => ctx.intake(LENA, 'hinkebein0', {
@@ -62,7 +62,7 @@ export function scheduleStories(ctx) {
   step(d(-430, '10:00'), 'hinkebein: into the loft', () => ctx.dispose(LENA, 'hinkebein0', d(-430, '10:00'), 'placed_in_aviary', {
     aviary: 'loft', reason: { de: 'Nicht auswilderbar (Füße)', en: 'Not releasable (feet)' } }));
   step(d(-420, '17:00'), 'hinkebein: PMV primary', () => ctx.vaccinate(LENA, 'hinkebein', 'pmv', d(-420, '17:00'), {
-    series: 'primary', batch: 'PMV-2509-087', vet: VETS.deich }));
+    series: 'primary', batch: `PMV-${ctx.clock.yymm(-450)}-087`, vet: VETS.deich }));
   step(d(-410, '12:00'), 'hinkebein: patronage Petersen', () => ctx.sponsor(LENA, 'hinkebein', 'petersen', SPONSORS.petersen, {
     cents: 1500, interval: 'monthly', start: d(-410, '00:00'),
     notes: { de: 'Besuchen Hinkebein gern sonntags.', en: 'Like to visit Hinkebein on Sundays.' } }));
@@ -108,7 +108,7 @@ export function scheduleStories(ctx) {
   step(d(-210, '10:00'), 'ole: into the loft', () => ctx.dispose(LENA, 'ole0', d(-210, '10:00'), 'placed_in_aviary', {
     aviary: 'loft', reason: { de: 'Im Schwarm aufbauen vor der Auswilderung', en: 'Building up in the flock before release' } }));
 
-  // ── Gustav (feral pigeon), first stay: released in spring wearing our ring ─
+  // ── Gustav (feral pigeon), first stay: released months ago with our ring ─
   step(d(-214, '16:20'), 'gustav: first intake', () => ctx.intake(LENA, 'gustav1', {
     ...bird('gustav'), ms: d(-214, '16:20'), reasons: ['Kollision'], age: 'adult', place: place('Stadtpark'),
     weight: 284, finder: FINDERS.gustav, photos: ['photo-feral-pigeon-3'],
@@ -125,10 +125,10 @@ export function scheduleStories(ctx) {
 
   // ── The loft vaccinated in one act, then single shots ───────────────────
   step(d(-180, '17:00'), 'loft: PMV booster for the flock', () => ctx.vaccinateBatch(LENA, ['hinkebein', 'erna', 'frieda', 'ole'], 'pmv', d(-180, '17:00'), {
-    series: 'booster', batch: 'PMV-2604-208', nextDue: d(185, '12:00'),
-    notes: { de: 'Jährliche Auffrischung vor der Brutsaison.', en: 'Yearly booster before the breeding season.' } }));
+    series: 'booster', batch: `PMV-${ctx.clock.yymm(-210)}-208`, nextDue: d(185, '12:00'),
+    notes: { de: 'Jährliche Auffrischung.', en: 'Yearly booster.' } }));
   step(d(-175, '17:30'), 'erna: pox vaccine', () => ctx.vaccinate(LENA, 'erna', 'pox', d(-175, '17:30'), {
-    series: 'primary', batch: 'TP-2604-031', nextDue: d(190, '12:00') }));
+    series: 'primary', batch: `TP-${ctx.clock.yymm(-205)}-031`, nextDue: d(190, '12:00') }));
 
   // ── Ole's patronage, Tjark added to the outdoor aviary ──────────────────
   step(d(-160, '12:00'), 'ole: patronage Albers', () => ctx.sponsor(LENA, 'ole', 'albers', SPONSORS.albers, {
