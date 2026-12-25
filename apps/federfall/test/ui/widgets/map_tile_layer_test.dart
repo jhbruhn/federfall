@@ -42,7 +42,7 @@ void main() {
   testWidgets('falls back to the defines when nothing is prescribed', (
     tester,
   ) async {
-    await _pumpMap(tester, info: Future.value(_serverWith(null)));
+    await _pumpMap(tester, info: Future.syncValue(_serverWith(null)));
     await tester.pump();
 
     final layer = tester.widget<TileLayer>(find.byType(TileLayer));
@@ -55,7 +55,7 @@ void main() {
   ) async {
     await _pumpMap(
       tester,
-      info: Future.value(
+      info: Future.syncValue(
         _serverWith(
           const ServerMapConfig(
             mode: MapMode.vector,
@@ -76,7 +76,7 @@ void main() {
   testWidgets('a prescribed raster source replaces source AND credit', (
     tester,
   ) async {
-    await _pumpMap(tester, info: Future.value(_serverWith(_raster)));
+    await _pumpMap(tester, info: Future.syncValue(_serverWith(_raster)));
     await tester.pump();
 
     final layer = tester.widget<TileLayer>(find.byType(TileLayer));

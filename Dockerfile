@@ -37,7 +37,7 @@
 # the new tag's index digest, e.g. from the `Docker-Content-Digest` header of
 # its manifest (`docker buildx imagetools inspect <tag>` prints it as Digest),
 # never a single platform's.
-ARG ZUGVOGEL_PB_BASE=ghcr.io/jhbruhn/zugvogel-pb-base:sha-f75c010add3d638371665fbf04070acfbe27a546@sha256:0cff4a11276619309ea0bff9fb618136b0c72ed814d33022a90fa95feda03a3e
+ARG ZUGVOGEL_PB_BASE=ghcr.io/jhbruhn/zugvogel-pb-base:sha-0392969464a656ef7adfd8228a041968292277e4@sha256:4937bbd9e98d93be34627c89b19a7e2f7e748718df59061a7281a93c0952273b
 
 # ── Flutter web build stage ────────────────────────────────────────────────────
 # Self-installed, version-pinned Flutter SDK (mirrors the pinned-fetch pattern —
@@ -45,7 +45,7 @@ ARG ZUGVOGEL_PB_BASE=ghcr.io/jhbruhn/zugvogel-pb-base:sha-f75c010add3d638371665f
 FROM debian:bookworm-slim@sha256:734a72b3d6142a71993b4bc580ca01d8ca687f77a2c422d96a961d3376b179bc AS flutterbuild
 
 # Keep in sync with the repo's pinned Flutter (apps/federfall: flutter ^3.50.0).
-ARG FLUTTER_VERSION=3.50.0
+ARG FLUTTER_VERSION=3.50.4
 
 # TAR_OPTIONS: the SDK's cached archives carry their builder's uid (397546 for
 # the gradle wrapper), and tar-as-root restores it. Rootless podman maps only a
@@ -109,18 +109,18 @@ RUN cd /src/apps/federfall && flutter build web --wasm --release \
 # Typst ships a single static Rust binary; fetch + verify the pinned release.
 # Same rigor as the base image's PocketBase fetch, EXCEPT Typst does not publish
 # a checksums.txt —
-# these SHA256s were computed by hand from the v0.15.0 release assets (there is
+# these SHA256s were computed by hand from the v0.15.1 release assets (there is
 # no upstream file to diff a version bump against, so bumping TYPST_VERSION
 # means re-downloading and re-hashing both arches yourself).
-FROM alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc AS typstfetch
-ARG TYPST_VERSION=0.15.0
+FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS typstfetch
+ARG TYPST_VERSION=0.15.1
 ARG TARGETARCH
 RUN apk add --no-cache wget xz ca-certificates
 WORKDIR /typst
 RUN set -eux; \
     case "${TARGETARCH}" in \
-        amd64) TT_TARGET=x86_64-unknown-linux-musl; TT_SHA256=59b207df01be2dab9f13e80f73d04d7ff8273ffd46b3dd1b9eef5c60f3eeabea ;; \
-        arm64) TT_TARGET=aarch64-unknown-linux-musl; TT_SHA256=cdf50ffc7b8ba759ed02200632eda3d78eb8b99aacb6611f4f75684990647620 ;; \
+        amd64) TT_TARGET=x86_64-unknown-linux-musl; TT_SHA256=a6d077d0a95eed5a2eba715b2dae06be954f624ccbf85758a03f389ded33118c ;; \
+        arm64) TT_TARGET=aarch64-unknown-linux-musl; TT_SHA256=5aa8d74a3d906e60ea12a66ac2f37f8eef1b14cbad7182a745e393a10c23dcee ;; \
         *)     echo "unsupported arch: ${TARGETARCH}" >&2; exit 1 ;; \
     esac; \
     wget -q "https://github.com/typst/typst/releases/download/v${TYPST_VERSION}/typst-${TT_TARGET}.tar.xz" -O /tmp/typst.tar.xz; \
