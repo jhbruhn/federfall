@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.9.1](https://github.com/jhbruhn/federfall/compare/v1.9.0...v1.9.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **deps:** Flutter 3.50.4, Alpine 3.25, Typst 0.15.1 and package updates ([2268bcc](https://github.com/jhbruhn/federfall/commit/2268bcc0d733d5b9e5db6a2febe096282d005a6f))
+* **deps:** flutter_web_auth_2 6, Kotlin 2.5.0 toolchain, drop csv ([05ce1a8](https://github.com/jhbruhn/federfall/commit/05ce1a883e0434dfa1c073145a6b9520c74e98ae))
+* **deps:** PocketBase 0.43.3 ([44d7bcc](https://github.com/jhbruhn/federfall/commit/44d7bcc2d733c9ba63ca62ade2ae7b3237f169ec))
+
 ## [1.9.0](https://github.com/jhbruhn/federfall/compare/v1.8.0...v1.9.0) (2026-11-19)
 
 
